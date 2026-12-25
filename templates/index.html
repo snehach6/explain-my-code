@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explain My Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fira+Code&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f8;--card:#fff;--ink:#1b2140;--line:#c9cfe3;--accent:#4b3fd6;--mark:#ffe27a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",sans-serif}
+main{max-width:1100px;margin:auto;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+header{grid-column:1/-1}
+h1{margin:0;font-size:2.4rem;background:linear-gradient(transparent 60%,var(--mark) 60%);display:inline}
+textarea,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+textarea{height:420px;font:14px/1.6 "Fira Code",monospace;margin:10px 0;resize:vertical}
+button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:12px 24px;font:700 1rem inherit;cursor:pointer}
+button:disabled{opacity:.6}
+section{background:var(--card);border-radius:6px;padding:20px;min-width:0}
+h2{font-size:1.1rem;margin:16px 0 4px}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+@media(max-width:760px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Explain My Code</h1><p>Paste code to see what it does, how fast it is and how to improve it.</p></header>
+  <div>
+    <select id="language" aria-label="Language">
+      <option value="auto">Detect language</option>
+      <option>Python</option><option>JavaScript</option><option>Java</option><option>C++</option><option>C</option>
+    </select>
+    <textarea id="code" aria-label="Your code" spellcheck="false" placeholder="Paste your code here"></textarea>
+    <button id="go">Explain code</button>
+  </div>
+  <section aria-live="polite">
+    <p id="status">Your explanation will appear here.</p>
+    <div id="result" hidden>
+      <h2>What it does</h2><p id="explanation"></p>
+      <h2>Complexity</h2><p id="complexity"></p>
+      <h2>Suggested fixes</h2><p id="fixes"></p>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$("go").onclick = async () => {
+  $("go").disabled = true;
+  $("result").hidden = true;
+  $("status").textContent = "Reading your code…";
+  try {
+    const res = await fetch("/explain", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({code: $("code").value, language: $("language").value})
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    for (const key of ["explanation", "complexity", "fixes"]) $(key).textContent = data[key];
+    $("result").hidden = false;
+    $("status").textContent = "";
+  } catch (e) {
+    $("status").textContent = e.message;
+  }
+  $("go").disabled = false;
+};
+</script>
+</body>
+</html>
